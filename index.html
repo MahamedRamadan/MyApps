@@ -51,7 +51,7 @@
     .view.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     
-    /* نافذة إدخال الرقم السري (تتحول إلى نجوم الآن) */
+    /* نافذة تأكيد العملية وملخص المعاينة */
     .modal-overlay {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
       background: rgba(0,0,0,0.65); display: none; justify-content: center; 
@@ -59,14 +59,43 @@
     }
     .modal-overlay.active { display: flex; }
     .modal-box {
-      background: var(--card-bg); padding: 25px; border-radius: 20px; 
-      width: 85%; max-width: 320px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      background: var(--card-bg); padding: 22px; border-radius: 20px; 
+      width: 88%; max-width: 340px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
     }
+    .tx-summary-box {
+      background: var(--icon-bg);
+      border-radius: 14px;
+      padding: 12px;
+      margin: 12px 0;
+      text-align: right;
+      font-size: 13px;
+      border-right: 4px solid var(--primary);
+    }
+    .tx-summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .tx-summary-row:last-child { margin-bottom: 0; }
+    .tx-summary-row span { color: var(--sub-text); }
+    .tx-summary-row strong { color: var(--text); }
+    .tx-code-preview {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--input-border);
+      text-align: center;
+      direction: ltr;
+      font-family: monospace;
+      font-size: 13px;
+      color: var(--primary);
+      font-weight: bold;
+    }
+
     .modal-pin-input {
-      width: 100%; padding: 15px; border-radius: 12px; border: 2px solid var(--primary);
-      margin: 15px 0; text-align: center; letter-spacing: 12px; font-size: 28px; 
+      width: 100%; padding: 14px; border-radius: 12px; border: 2px solid var(--primary);
+      margin: 12px 0 15px; text-align: center; letter-spacing: 12px; font-size: 28px; 
       background: var(--input-bg); color: var(--text); box-sizing: border-box;
-      -webkit-text-security: disc; /* يضمن إخفاء الأرقام وتحويلها لنجوم/دوائر */
+      -webkit-text-security: disc;
     }
     .modal-pin-input:focus { outline: none; }
     .modal-buttons { display: flex; gap: 10px; }
@@ -158,7 +187,30 @@
     .settings-section h3 { margin-top: 0; font-size: 15px; color: var(--primary); border-bottom: 1px solid var(--input-border); padding-bottom: 10px; }
     
     .service-customizer-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
-    .service-customizer-row input { flex: 2; padding: 8px; font-size: 13px; text-align: right; }
+    .service-customizer-row input { flex: 2; padding: 10px; font-size: 14px; text-align: right; border-radius: 10px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text); }
+
+    .custom-tile-card {
+      background: var(--icon-bg);
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .custom-tile-info { text-align: right; font-size: 13px; }
+    .custom-tile-info strong { display: block; color: var(--text); }
+    .custom-tile-info small { color: var(--sub-text); direction: ltr; display: inline-block; font-family: monospace; }
+    .delete-tile-btn {
+      background: #ef4444;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 13px;
+    }
 
     #toast {
       visibility: hidden; min-width: 240px; background-color: var(--toast-bg); color: var(--toast-text);
@@ -177,14 +229,23 @@
 
   <div id="toast">تمت العملية بنجاح</div>
 
-  <!-- نافذة الرقم السري (تتحول إلى نجوم + لوحة مفاتيح رقمية) -->
+  <!-- نافذة المعاينة + إدخال الرقم السري -->
   <div class="modal-overlay" id="pin-modal">
     <div class="modal-box">
-      <h3 style="margin-top:0; color:var(--text);">🔒 تأكيد العملية</h3>
-      <p style="color:var(--sub-text); font-size:13px; margin-bottom:5px;">أدخل الرقم السري (M-PIN)</p>
+      <h3 style="margin-top:0; color:var(--text);">🔒 مراجعة وتأكيد العملية</h3>
+      
+      <!-- ملخص العملية قبل التنفيذ -->
+      <div class="tx-summary-box" id="tx-summary-box">
+        <div class="tx-summary-row"><span>العملية:</span><strong id="sum-type">-</strong></div>
+        <div class="tx-summary-row" id="sum-num-row"><span>الرقم:</span><strong id="sum-num" style="direction:ltr;">-</strong></div>
+        <div class="tx-summary-row" id="sum-amt-row"><span>المبلغ:</span><strong id="sum-amt">-</strong></div>
+        <div class="tx-code-preview" id="sum-code-preview">*777*...#</div>
+      </div>
+
+      <p style="color:var(--sub-text); font-size:13px; margin: 8px 0 4px;">أدخل الرقم السري (M-PIN)</p>
       <input type="password" inputmode="numeric" pattern="[0-9]*" id="transaction-pin" class="modal-pin-input" placeholder="******" maxlength="6">
       <div class="modal-buttons">
-        <button class="primary-btn" onclick="submitTransaction()" style="background:var(--primary); color:#0f172a; margin-top:0;">تأكيد</button>
+        <button class="primary-btn" onclick="submitTransaction()" style="background:var(--primary); color:#0f172a; margin-top:0;">تأكيد واتصال</button>
         <button class="primary-btn" onclick="closePinModal()" style="background:#6b7280; color:white; margin-top:0;">إلغاء</button>
       </div>
     </div>
@@ -197,7 +258,7 @@
         <div class="user-avatar">ET</div>
         <div class="user-text">
           <h1>أهلاً بك، محمد رمضان</h1>
-          <p>0112898****</p>
+          <p>0111255****</p>
         </div>
       </div>
       <div class="header-actions">
@@ -221,6 +282,12 @@
       <span class="section-title">خدمات أخرى ومعاملات</span>
     </div>
     <div class="grid" id="other-services-grid"></div>
+
+    <!-- قسم الخدمات المخصصة التي يضيفها المستخدم -->
+    <div class="section-header-row" id="custom-services-header" style="display:none;">
+      <span class="section-title">خدماتي المخصصة</span>
+    </div>
+    <div class="grid" id="custom-services-grid"></div>
   </div>
 
   <!-- صفحة الإعدادات وتخصيص الأكواد والأيقونات -->
@@ -231,8 +298,27 @@
     </div>
     <div class="form-container">
       
+      <!-- إضافة خدمة جديدة مخصصة -->
       <div class="settings-section">
-        <h3>🎨 تخصيص أسماء وأيقونات الخدمات</h3>
+        <h3>➕ إضافة خدمة / زر جديد</h3>
+        <p style="font-size:12px; color:var(--sub-text); margin-bottom:12px;">أضف أي زر مخصص بكود USSD مباشر (يدعم {pin} إذا كان الكود يحتاج الرقم السري).</p>
+        <div class="service-customizer-row">
+          <input type="text" id="new-tile-icon" placeholder="الأيقونة (مثلاً ⚡)" style="flex:0.7; text-align:center;">
+          <input type="text" id="new-tile-name" placeholder="اسم الخدمة (مثلاً فواتير)">
+        </div>
+        <div class="input-group" style="margin-bottom:10px;">
+          <input type="text" id="new-tile-desc" placeholder="وصف قصير (اختياري)" style="font-size:14px; padding:10px;">
+        </div>
+        <div class="input-group" style="margin-bottom:10px;">
+          <input type="text" id="new-tile-code" placeholder="الكود: مثلاً *777*5*{pin}#" style="font-size:14px; padding:10px; text-align:left; direction:ltr;">
+        </div>
+        <button class="primary-btn" onclick="addCustomService()" style="margin-top:0; padding:12px; font-size:14px;">+ إضافة للواجهة الرئيسية</button>
+
+        <div id="custom-tiles-list" style="margin-top:15px;"></div>
+      </div>
+
+      <div class="settings-section">
+        <h3>🎨 تخصيص أسماء وأيقونات الخدمات الأساسية</h3>
         <div id="customizer-container"></div>
       </div>
 
@@ -243,7 +329,8 @@
         <div class="input-group"><label>كود التحويل</label><input type="text" id="code-transfer" style="text-align:left; direction:ltr;"></div>
         <div class="input-group"><label>كود سحب ATM</label><input type="text" id="code-withdraw" style="text-align:left; direction:ltr;"></div>
         <div class="input-group"><label>كود إيداع ATM</label><input type="text" id="code-deposit" style="text-align:left; direction:ltr;"></div>
-        <div class="input-group"><label>كود شحن رصيد</label><input type="text" id="code-recharge" style="text-align:left; direction:ltr;"></div>
+        <div class="input-group"><label>كود شحن رصيد (لنفسي)</label><input type="text" id="code-recharge" style="text-align:left; direction:ltr;"></div>
+        <div class="input-group"><label>كود شحن رصيد (لرقم آخر)</label><input type="text" id="code-recharge-other" style="text-align:left; direction:ltr;"></div>
         <div class="input-group"><label>كود كارت فكة</label><input type="text" id="code-fakka" style="text-align:left; direction:ltr;"></div>
         <div class="input-group"><label>كود الاستعلام عن الرصيد</label><input type="text" id="code-balance" style="text-align:left; direction:ltr;"></div>
         <div class="input-group"><label>كود سجل المعاملات (مخصص لك)</label><input type="text" id="code-history" placeholder="أدخل الكود هنا..." style="text-align:left; direction:ltr;"></div>
@@ -369,6 +456,7 @@
         { id: 'fakka', name: 'كارت فكة', icon: '🎟️', desc: 'دقائق وميجابايت', page: 'view-fakka', group: 'other' },
         { id: 'history', name: 'معاملاتي', icon: '📜', desc: 'سجل الحركات', action: 'history', group: 'other' }
       ],
+      customServices: [],
       codes: {
         transfer: "*777*1*{num}*{num}*{amt}*{pin}#",
         withdraw: "*777*3*2*{amt}*{pin}#",
@@ -414,6 +502,7 @@
           const parsed = JSON.parse(saved);
           appConfig = {
             services: Array.isArray(parsed.services) && parsed.services.length ? parsed.services : DEFAULT_CONFIG.services,
+            customServices: Array.isArray(parsed.customServices) ? parsed.customServices : [],
             codes: { ...DEFAULT_CONFIG.codes, ...(parsed.codes || {}) }
           };
         } catch (e) {
@@ -431,11 +520,16 @@
     function renderUI() {
       const mainGrid = document.getElementById('main-services-grid');
       const otherGrid = document.getElementById('other-services-grid');
+      const customGrid = document.getElementById('custom-services-grid');
+      const customHeader = document.getElementById('custom-services-header');
       const customizer = document.getElementById('customizer-container');
+      const customTilesList = document.getElementById('custom-tiles-list');
 
       mainGrid.innerHTML = '';
       otherGrid.innerHTML = '';
+      customGrid.innerHTML = '';
       customizer.innerHTML = '';
+      customTilesList.innerHTML = '';
 
       appConfig.services.forEach((s) => {
         const clickHandler = s.page ? `openPage('${s.page}')` : `prepareTransaction('${s.action}')`;
@@ -457,13 +551,71 @@
         `;
       });
 
+      // رسم الخدمات المخصصة الإضافية
+      if (appConfig.customServices && appConfig.customServices.length > 0) {
+        customHeader.style.display = 'flex';
+        appConfig.customServices.forEach((cs, idx) => {
+          customGrid.innerHTML += `
+            <div class="grid-item" onclick="prepareTransaction('custom_${idx}')">
+              <div class="icon-circle">${cs.icon}</div>
+              <span>${cs.name}</span>
+              <small>${cs.desc || 'مخصص'}</small>
+            </div>
+          `;
+
+          customTilesList.innerHTML += `
+            <div class="custom-tile-card">
+              <div class="custom-tile-info">
+                <strong>${cs.icon} ${cs.name}</strong>
+                <small>${cs.code}</small>
+              </div>
+              <button class="delete-tile-btn" onclick="deleteCustomService(${idx})">حذف</button>
+            </div>
+          `;
+        });
+      } else {
+        customHeader.style.display = 'none';
+      }
+
       document.getElementById('code-transfer').value = appConfig.codes.transfer || '';
       document.getElementById('code-withdraw').value = appConfig.codes.withdraw || '';
       document.getElementById('code-deposit').value = appConfig.codes.deposit || '';
       document.getElementById('code-recharge').value = appConfig.codes.recharge || '';
+      document.getElementById('code-recharge-other').value = appConfig.codes.recharge_other || '';
       document.getElementById('code-fakka').value = appConfig.codes.fakka || '';
       document.getElementById('code-balance').value = appConfig.codes.balance || '';
       document.getElementById('code-history').value = appConfig.codes.history || '';
+    }
+
+    function addCustomService() {
+      const icon = document.getElementById('new-tile-icon').value.trim() || '⚡';
+      const name = document.getElementById('new-tile-name').value.trim();
+      const desc = document.getElementById('new-tile-desc').value.trim();
+      const code = document.getElementById('new-tile-code').value.trim();
+
+      if (!name || !code) {
+        return showToast("⚠️ يرجى إدخال اسم الخدمة وكود USSD");
+      }
+
+      appConfig.customServices.push({ icon, name, desc, code });
+      localStorage.setItem('et_app_config', JSON.stringify(appConfig));
+
+      document.getElementById('new-tile-icon').value = '';
+      document.getElementById('new-tile-name').value = '';
+      document.getElementById('new-tile-desc').value = '';
+      document.getElementById('new-tile-code').value = '';
+
+      renderUI();
+      showToast("✅ تمت إضافة الخدمة بنجاح");
+    }
+
+    function deleteCustomService(index) {
+      if (confirm("هل تريد حذف هذه الخدمة المخصصة؟")) {
+        appConfig.customServices.splice(index, 1);
+        localStorage.setItem('et_app_config', JSON.stringify(appConfig));
+        renderUI();
+        showToast("🗑️ تم حذف الخدمة");
+      }
     }
 
     function saveSettings() {
@@ -478,6 +630,7 @@
       appConfig.codes.withdraw = document.getElementById('code-withdraw').value.trim();
       appConfig.codes.deposit = document.getElementById('code-deposit').value.trim();
       appConfig.codes.recharge = document.getElementById('code-recharge').value.trim();
+      appConfig.codes.recharge_other = document.getElementById('code-recharge-other').value.trim();
       appConfig.codes.fakka = document.getElementById('code-fakka').value.trim();
       appConfig.codes.balance = document.getElementById('code-balance').value.trim();
       appConfig.codes.history = document.getElementById('code-history').value.trim();
@@ -489,7 +642,7 @@
     }
 
     function resetCustomization() {
-      if (confirm("استعادة الإعدادات الافتراضية؟")) {
+      if (confirm("استعادة الإعدادات الافتراضية؟ (سيتم حذف الخدمات المخصصة أيضاً)")) {
         localStorage.removeItem('et_app_config');
         appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
         renderUI();
@@ -557,24 +710,112 @@
       document.getElementById('rc-num-group').style.display = (type === 'other') ? 'block' : 'none';
     }
 
+    function getTransactionDetails(type) {
+      let label = "";
+      let tpl = "";
+      let num = "";
+      let amt = "";
+
+      if (type === 'transfer') {
+        label = "تحويل أموال";
+        tpl = appConfig.codes.transfer;
+        num = document.getElementById('tr-num').value.trim();
+        amt = document.getElementById('tr-amt').value.trim();
+      } else if (type === 'withdraw') {
+        label = "سحب ATM";
+        tpl = appConfig.codes.withdraw;
+        amt = document.getElementById('wd-amt').value.trim();
+      } else if (type === 'deposit') {
+        label = "إيداع ATM";
+        tpl = appConfig.codes.deposit;
+        amt = document.getElementById('dp-amt').value.trim();
+      } else if (type === 'recharge') {
+        const rcType = document.getElementById('rc-type').value;
+        amt = document.getElementById('rc-amt').value.trim();
+        if (rcType === 'other') {
+          label = "شحن رصيد لرقم آخر";
+          tpl = appConfig.codes.recharge_other;
+          num = document.getElementById('rc-num').value.trim();
+        } else {
+          label = "شحن رصيد لنفسي";
+          tpl = appConfig.codes.recharge;
+        }
+      } else if (type === 'fakka') {
+        label = "كارت فكة";
+        tpl = appConfig.codes.fakka;
+        amt = document.getElementById('fk-amt').value.trim();
+      } else if (type === 'balance') {
+        label = "استعلام عن الرصيد";
+        tpl = appConfig.codes.balance;
+      } else if (type === 'history') {
+        label = "سجل المعاملات";
+        tpl = appConfig.codes.history;
+      } else if (type.startsWith('custom_')) {
+        const idx = Number(type.split('_')[1]);
+        const cs = appConfig.customServices[idx];
+        if (cs) {
+          label = cs.name;
+          tpl = cs.code;
+        }
+      }
+
+      return { label, tpl, num, amt };
+    }
+
     function prepareTransaction(type) {
-      if (type === 'transfer' && (!document.getElementById('tr-num').value || !document.getElementById('tr-amt').value)) {
+      if (type === 'transfer' && (!document.getElementById('tr-num').value.trim() || !document.getElementById('tr-amt').value.trim())) {
         return showToast("⚠️ أدخل الرقم والمبلغ");
       }
-      if (type === 'withdraw' && !document.getElementById('wd-amt').value) {
+      if (type === 'withdraw' && !document.getElementById('wd-amt').value.trim()) {
         return showToast("⚠️ أدخل المبلغ المطلوب");
       }
-      if (type === 'deposit' && !document.getElementById('dp-amt').value) {
+      if (type === 'deposit' && !document.getElementById('dp-amt').value.trim()) {
         return showToast("⚠️ أدخل مبلغ الإيداع");
       }
       if (type === 'recharge') {
-        if (!document.getElementById('rc-amt').value) return showToast("⚠️ أدخل مبلغ الشحن");
-        if (document.getElementById('rc-type').value === 'other' && !document.getElementById('rc-num').value) {
+        if (!document.getElementById('rc-amt').value.trim()) return showToast("⚠️ أدخل مبلغ الشحن");
+        if (document.getElementById('rc-type').value === 'other' && !document.getElementById('rc-num').value.trim()) {
           return showToast("⚠️ أدخل رقم الهاتف");
         }
       }
       if (type === 'history' && (!appConfig.codes.history || appConfig.codes.history.trim() === '')) {
         return showToast("⚠️ كود سجل المعاملات فارغ، يرجى إضافته من الإعدادات أولاً");
+      }
+
+      const details = getTransactionDetails(type);
+      if (!details.tpl) return showToast("❌ الكود غير متوفر أو فارغ");
+
+      // تحديث صندوق ملخص العملية قبل الإرسال
+      document.getElementById('sum-type').innerText = details.label;
+
+      const numRow = document.getElementById('sum-num-row');
+      if (details.num) {
+        numRow.style.display = 'flex';
+        document.getElementById('sum-num').innerText = details.num;
+      } else {
+        numRow.style.display = 'none';
+      }
+
+      const amtRow = document.getElementById('sum-amt-row');
+      if (details.amt) {
+        amtRow.style.display = 'flex';
+        document.getElementById('sum-amt').innerText = `${details.amt} ج.م`;
+      } else {
+        amtRow.style.display = 'none';
+      }
+
+      const previewCode = details.tpl
+        .replace(/{num}/g, details.num)
+        .replace(/{amt}/g, details.amt)
+        .replace(/{pin}/g, '****');
+      document.getElementById('sum-code-preview').innerText = previewCode;
+
+      // إذا كان الكود المخصص لا يحتوي على {pin} ينفذ مباشرة بعد تأكيد بسيط
+      if (!details.tpl.includes('{pin}')) {
+        if (confirm(`تنفيذ "${details.label}" بالكود:\n${previewCode}`)) {
+          window.location.href = `tel:${previewCode.replace(/#/g, '%23')}`;
+        }
+        return;
       }
 
       pendingAction = type;
@@ -596,41 +837,12 @@
       closePinModal();
       pendingAction = null;
 
-      let tpl = "";
-      let num = "";
-      let amt = "";
+      const details = getTransactionDetails(type);
+      if (!details.tpl) return showToast("❌ الكود غير متوفر أو فارغ");
 
-      if (type === 'transfer') {
-        tpl = appConfig.codes.transfer;
-        num = document.getElementById('tr-num').value.trim();
-        amt = document.getElementById('tr-amt').value.trim();
-      } else if (type === 'withdraw') {
-        tpl = appConfig.codes.withdraw;
-        amt = document.getElementById('wd-amt').value.trim();
-      } else if (type === 'deposit') {
-        tpl = appConfig.codes.deposit;
-        amt = document.getElementById('dp-amt').value.trim();
-      } else if (type === 'recharge') {
-        const rcType = document.getElementById('rc-type').value;
-        amt = document.getElementById('rc-amt').value.trim();
-        if (rcType === 'other') {
-          tpl = appConfig.codes.recharge_other;
-          num = document.getElementById('rc-num').value.trim();
-        } else {
-          tpl = appConfig.codes.recharge;
-        }
-      } else if (type === 'fakka') {
-        tpl = appConfig.codes.fakka;
-        amt = document.getElementById('fk-amt').value.trim();
-      } else if (type === 'balance' || type === 'history') {
-        tpl = appConfig.codes[type];
-      }
-
-      if (!tpl) return showToast("❌ الكود غير متوفر أو فارغ");
-
-      const finalCode = tpl
-        .replace(/{num}/g, num)
-        .replace(/{amt}/g, amt)
+      const finalCode = details.tpl
+        .replace(/{num}/g, details.num)
+        .replace(/{amt}/g, details.amt)
         .replace(/{pin}/g, pin);
 
       pin = null;
