@@ -1,4 +1,4 @@
-const CACHE_NAME = 'et-cash-pro-v2';
+const CACHE_NAME = 'et-cash-pro-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
