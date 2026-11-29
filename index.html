@@ -370,38 +370,61 @@
         { id: 'history', name: 'معاملاتي', icon: '📜', desc: 'سجل الحركات', action: 'history', group: 'other' }
       ],
       codes: {
-        transfer: "*777*1*{num}*{num}*{amt}*{pin}#", 
-        withdraw: "*777*3*2*{amt}*{pin}#",          
-        deposit: "*777*3*1*{amt}*{pin}#",           
-        recharge: "*777*2*1*{amt}*{pin}#",          
-        recharge_other: "*777*2*2*{num}*{amt}*{pin}#", 
+        transfer: "*777*1*{num}*{num}*{amt}*{pin}#",
+        withdraw: "*777*3*2*{amt}*{pin}#",
+        deposit: "*777*3*1*{amt}*{pin}#",
+        recharge: "*777*2*1*{amt}*{pin}#",
+        recharge_other: "*777*2*2*{num}*{amt}*{pin}#",
         fakka: "*777*2*3*{amt}*{pin}#",
         balance: "*777*4*{pin}#",
-        history: "" 
+        history: ""
       }
     };
-
-    
 
     let appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
     let favorites = [];
     let pendingAction = null;
 
-    window.onload = () => {
-      if(localStorage.getItem('et_theme') === 'dark') {
+    function registerServiceWorker() {
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' })
+            .then((reg) => console.log('SW registered:', reg.scope))
+            .catch((err) => console.error('SW registration failed:', err));
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('et_theme') === 'dark') {
         document.body.classList.add('dark-mode');
-        document.getElementById('theme-icon').innerText = '☀️';
+        const themeIcon = document.getElementById('theme-icon');
+        if (themeIcon) themeIcon.innerText = '☀️';
       }
       loadUserData();
       renderUI();
-    };
+    });
+
+    registerServiceWorker();
 
     function loadUserData() {
       const saved = localStorage.getItem('et_app_config');
       if (saved) {
-        try { appConfig = JSON.parse(saved); } catch(e) {}
+        try {
+          const parsed = JSON.parse(saved);
+          appConfig = {
+            services: Array.isArray(parsed.services) && parsed.services.length ? parsed.services : DEFAULT_CONFIG.services,
+            codes: { ...DEFAULT_CONFIG.codes, ...(parsed.codes || {}) }
+          };
+        } catch (e) {
+          appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+        }
       }
-      favorites = JSON.parse(localStorage.getItem('et_favorites')) || [];
+      try {
+        favorites = JSON.parse(localStorage.getItem('et_favorites')) || [];
+      } catch (e) {
+        favorites = [];
+      }
       loadFavoritesDropdown();
     }
 
@@ -414,15 +437,16 @@
       otherGrid.innerHTML = '';
       customizer.innerHTML = '';
 
-      appConfig.services.forEach(s => {
+      appConfig.services.forEach((s) => {
+        const clickHandler = s.page ? `openPage('${s.page}')` : `prepareTransaction('${s.action}')`;
         const cardHTML = `
-          <div class="grid-item" onclick="${s.page ? `openPage('${s.page}')` : `prepareTransaction('${s.action}')`}">
+          <div class="grid-item" onclick="${clickHandler}">
             <div class="icon-circle">${s.icon}</div>
             <span>${s.name}</span>
             <small>${s.desc || ''}</small>
           </div>
         `;
-        if(s.group === 'main') mainGrid.innerHTML += cardHTML;
+        if (s.group === 'main') mainGrid.innerHTML += cardHTML;
         else otherGrid.innerHTML += cardHTML;
 
         customizer.innerHTML += `
@@ -433,30 +457,30 @@
         `;
       });
 
-      document.getElementById('code-transfer').value = appConfig.codes.transfer;
-      document.getElementById('code-withdraw').value = appConfig.codes.withdraw;
-      document.getElementById('code-deposit').value = appConfig.codes.deposit;
-      document.getElementById('code-recharge').value = appConfig.codes.recharge;
-      document.getElementById('code-fakka').value = appConfig.codes.fakka;
-      document.getElementById('code-balance').value = appConfig.codes.balance;
+      document.getElementById('code-transfer').value = appConfig.codes.transfer || '';
+      document.getElementById('code-withdraw').value = appConfig.codes.withdraw || '';
+      document.getElementById('code-deposit').value = appConfig.codes.deposit || '';
+      document.getElementById('code-recharge').value = appConfig.codes.recharge || '';
+      document.getElementById('code-fakka').value = appConfig.codes.fakka || '';
+      document.getElementById('code-balance').value = appConfig.codes.balance || '';
       document.getElementById('code-history').value = appConfig.codes.history || '';
     }
 
     function saveSettings() {
-      appConfig.services.forEach(s => {
+      appConfig.services.forEach((s) => {
         const nameInput = document.getElementById(`cust-name-${s.id}`);
         const iconInput = document.getElementById(`cust-icon-${s.id}`);
-        if(nameInput) s.name = nameInput.value;
-        if(iconInput) s.icon = iconInput.value;
+        if (nameInput && nameInput.value.trim()) s.name = nameInput.value.trim();
+        if (iconInput && iconInput.value.trim()) s.icon = iconInput.value.trim();
       });
 
-      appConfig.codes.transfer = document.getElementById('code-transfer').value;
-      appConfig.codes.withdraw = document.getElementById('code-withdraw').value;
-      appConfig.codes.deposit = document.getElementById('code-deposit').value;
-      appConfig.codes.recharge = document.getElementById('code-recharge').value;
-      appConfig.codes.fakka = document.getElementById('code-fakka').value;
-      appConfig.codes.balance = document.getElementById('code-balance').value;
-      appConfig.codes.history = document.getElementById('code-history').value;
+      appConfig.codes.transfer = document.getElementById('code-transfer').value.trim();
+      appConfig.codes.withdraw = document.getElementById('code-withdraw').value.trim();
+      appConfig.codes.deposit = document.getElementById('code-deposit').value.trim();
+      appConfig.codes.recharge = document.getElementById('code-recharge').value.trim();
+      appConfig.codes.fakka = document.getElementById('code-fakka').value.trim();
+      appConfig.codes.balance = document.getElementById('code-balance').value.trim();
+      appConfig.codes.history = document.getElementById('code-history').value.trim();
 
       localStorage.setItem('et_app_config', JSON.stringify(appConfig));
       renderUI();
@@ -465,7 +489,7 @@
     }
 
     function resetCustomization() {
-      if(confirm("استعادة الإعدادات الافتراضية؟")) {
+      if (confirm("استعادة الإعدادات الافتراضية؟")) {
         localStorage.removeItem('et_app_config');
         appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
         renderUI();
@@ -488,7 +512,7 @@
     }
 
     function openPage(id) {
-      document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.view').forEach((el) => el.classList.remove('active'));
       document.getElementById(id).classList.add('active');
       window.scrollTo(0, 0);
     }
@@ -502,11 +526,11 @@
     }
 
     function saveFavorite() {
-      const num = document.getElementById('tr-num').value;
-      if(!num) return showToast("⚠️ أدخل رقم الهاتف أولاً");
+      const num = document.getElementById('tr-num').value.trim();
+      if (!num) return showToast("⚠️ أدخل رقم الهاتف أولاً");
       const name = prompt("أدخل اسم جهة الاتصال:");
-      if(!name) return;
-      favorites.push({ name, num });
+      if (!name || !name.trim()) return;
+      favorites.push({ name: name.trim(), num });
       localStorage.setItem('et_favorites', JSON.stringify(favorites));
       loadFavoritesDropdown();
       showToast("⭐ تم الحفظ في المفضلة");
@@ -514,14 +538,14 @@
 
     function applyFavorite() {
       const val = document.getElementById('fav-list').value;
-      if(val) document.getElementById('tr-num').value = val;
+      if (val) document.getElementById('tr-num').value = val;
     }
 
     function deleteFavorite() {
       const list = document.getElementById('fav-list');
       const idx = list.options[list.selectedIndex]?.getAttribute('data-index');
-      if(idx !== undefined && confirm("حذف من المفضلة؟")) {
-        favorites.splice(idx, 1);
+      if (idx !== undefined && confirm("حذف من المفضلة؟")) {
+        favorites.splice(Number(idx), 1);
         localStorage.setItem('et_favorites', JSON.stringify(favorites));
         loadFavoritesDropdown();
         document.getElementById('tr-num').value = '';
@@ -534,18 +558,30 @@
     }
 
     function prepareTransaction(type) {
-      if (type === 'transfer' && (!document.getElementById('tr-num').value || !document.getElementById('tr-amt').value)) return showToast("⚠️ أدخل الرقم والمبلغ");
-      if (type === 'withdraw' && !document.getElementById('wd-amt').value) return showToast("⚠️ أدخل المبلغ المطلوب");
-      if (type === 'deposit' && !document.getElementById('dp-amt').value) return showToast("⚠️ أدخل مبلغ الإيداع");
-      if (type === 'recharge' && !document.getElementById('rc-amt').value) return showToast("⚠️ أدخل مبلغ الشحن");
+      if (type === 'transfer' && (!document.getElementById('tr-num').value || !document.getElementById('tr-amt').value)) {
+        return showToast("⚠️ أدخل الرقم والمبلغ");
+      }
+      if (type === 'withdraw' && !document.getElementById('wd-amt').value) {
+        return showToast("⚠️ أدخل المبلغ المطلوب");
+      }
+      if (type === 'deposit' && !document.getElementById('dp-amt').value) {
+        return showToast("⚠️ أدخل مبلغ الإيداع");
+      }
+      if (type === 'recharge') {
+        if (!document.getElementById('rc-amt').value) return showToast("⚠️ أدخل مبلغ الشحن");
+        if (document.getElementById('rc-type').value === 'other' && !document.getElementById('rc-num').value) {
+          return showToast("⚠️ أدخل رقم الهاتف");
+        }
+      }
       if (type === 'history' && (!appConfig.codes.history || appConfig.codes.history.trim() === '')) {
         return showToast("⚠️ كود سجل المعاملات فارغ، يرجى إضافته من الإعدادات أولاً");
       }
 
       pendingAction = type;
-      document.getElementById('transaction-pin').value = '';
+      const pinInput = document.getElementById('transaction-pin');
+      pinInput.value = '';
       document.getElementById('pin-modal').classList.add('active');
-      setTimeout(() => document.getElementById('transaction-pin').focus(), 100);
+      setTimeout(() => pinInput.focus(), 100);
     }
 
     function closePinModal() {
@@ -553,58 +589,57 @@
     }
 
     function submitTransaction() {
-      const pin = document.getElementById('transaction-pin').value;
+      let pin = document.getElementById('transaction-pin').value.trim();
       if (!pin || pin.length < 4) return showToast("⚠️ الرقم السري غير مكتمل");
-      
+
       const type = pendingAction;
       closePinModal();
       pendingAction = null;
 
-      let tpl = "", num = "", amt = "";
+      let tpl = "";
+      let num = "";
+      let amt = "";
 
       if (type === 'transfer') {
         tpl = appConfig.codes.transfer;
-        num = document.getElementById('tr-num').value;
-        amt = document.getElementById('tr-amt').value;
+        num = document.getElementById('tr-num').value.trim();
+        amt = document.getElementById('tr-amt').value.trim();
       } else if (type === 'withdraw') {
         tpl = appConfig.codes.withdraw;
-        amt = document.getElementById('wd-amt').value;
+        amt = document.getElementById('wd-amt').value.trim();
       } else if (type === 'deposit') {
         tpl = appConfig.codes.deposit;
-        amt = document.getElementById('dp-amt').value;
+        amt = document.getElementById('dp-amt').value.trim();
       } else if (type === 'recharge') {
         const rcType = document.getElementById('rc-type').value;
-        amt = document.getElementById('rc-amt').value;
-        if(rcType === 'other') {
+        amt = document.getElementById('rc-amt').value.trim();
+        if (rcType === 'other') {
           tpl = appConfig.codes.recharge_other;
-          num = document.getElementById('rc-num').value;
+          num = document.getElementById('rc-num').value.trim();
         } else {
           tpl = appConfig.codes.recharge;
         }
       } else if (type === 'fakka') {
         tpl = appConfig.codes.fakka;
-        amt = document.getElementById('fk-amt').value;
+        amt = document.getElementById('fk-amt').value.trim();
       } else if (type === 'balance' || type === 'history') {
         tpl = appConfig.codes[type];
       }
 
-      if(!tpl) return showToast("❌ الكود غير متوفر أو فارغ");
+      if (!tpl) return showToast("❌ الكود غير متوفر أو فارغ");
 
-        if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js')
-        .then((reg) => console.log('Service Worker registered', reg))
-        .catch((err) => console.log('Service Worker error', err));
-    });
-  }
-
-      let finalCode = tpl
+      const finalCode = tpl
         .replace(/{num}/g, num)
         .replace(/{amt}/g, amt)
         .replace(/{pin}/g, pin);
 
+      pin = null;
+      document.getElementById('transaction-pin').value = '';
+
       window.location.href = `tel:${finalCode.replace(/#/g, '%23')}`;
-      document.querySelectorAll('input[type="tel"]').forEach(i => i.value = '');
+      document.querySelectorAll('input[type="tel"]').forEach((i) => {
+        if (i.id !== 'transaction-pin') i.value = '';
+      });
     }
   </script>
 </body>
